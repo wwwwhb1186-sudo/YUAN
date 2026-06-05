@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>端午乐翻天</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dfead1;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      transform-origin: center center;
+      background: #f8eadf;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      display: none;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .home-page,
+    .beat-page {
+      background-image: url("./assets/home-background.png");
+    }
+
+    .game-page {
+      background-image: url("./assets/game-background.png");
+    }
+
+    .center-stack {
+      position: absolute;
+      left: 50%;
+      top: 300px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 42px;
+      width: 900px;
+    }
+
+    .home-title {
+      width: 720px;
+      height: auto;
+      margin-bottom: 80px;
+    }
+
+    .btn-img {
+      display: block;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-img:active {
+      transform: scale(0.96);
+      filter: brightness(0.96);
+    }
+
+    .home-btn,
+    .history-btn {
+      width: 520px;
+      height: auto;
+    }
+
+.beat-btn {
+  /* 下一关卡、重开此关、返回首页三个按钮统一缩小 */
+  width: 540px;
+  height: auto;
+}
+
+    .game-header {
+      position: absolute;
+      left: 50%;
+      top: 330px;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 110px;
+      display: grid;
+      grid-template-columns: repeat(3, 260px);
+      column-gap: 60px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      z-index: 20;
+    }
+
+    .back-btn,
+    .hud-box {
+      width: 260px;
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+
+    .back-btn {
+      object-fit: contain;
+      cursor: pointer;
+    }
+
+    .hud-box {
+      position: relative;
+    }
+
+    .time-box,
+    .score-box {
+      width: 260px;
+      height: 110px;
+      position: relative;
+    }
+
+    .hud-img {
+      width: 260px;
+      height: 110px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .hud-value {
+      position: absolute;
+      top: 52%;
+      transform: translateY(-50%);
+      color: #4f6f25;
+      font-weight: 900;
+      font-size: 34px;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+      text-shadow:
+        0 2px 0 #fff4b6,
+        1px 0 0 #fff4b6,
+        -1px 0 0 #fff4b6,
+        0 -1px 0 #fff4b6;
+      pointer-events: none;
+    }
+
+    #timeValue {
+      left: 64%;
+      width: 72px;
+    }
+
+    #scoreValue {
+      left: 65%;
+      width: 80px;
+      font-size: 32px;
+    }
+
+    .level-info {
+      position: absolute;
+      top: 455px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      min-width: 190px;
+      padding: 14px 46px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 5px solid rgba(112, 142, 57, 0.5);
+      color: #617a2f;
+      font-size: 46px;
+      line-height: 1;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .preview-tip {
+      position: absolute;
+      top: 540px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      min-width: 230px;
+      padding: 9px 28px;
+      border-radius: 999px;
+      background: rgba(255, 244, 190, 0.92);
+      color: #795c1c;
+      border: 4px solid rgba(111, 137, 43, 0.35);
+      font-size: 28px;
+      line-height: 1.15;
+      font-weight: 900;
+      text-align: center;
+      display: none;
+    }
+
+    .cards-area {
+      position: absolute;
+      left: 50%;
+      top: 640px;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 900px;
+      display: grid;
+      align-content: center;
+      justify-content: center;
+      gap: 28px;
+      z-index: 5;
+    }
+
+    .card {
+      position: relative;
+      width: 190px;
+      height: 250px;
+      perspective: 1000px;
+      cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+
+    .card.removed {
+      opacity: 0;
+      transform: scale(0.2);
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transition: transform 0.36s ease;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face,
+    .card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      filter: drop-shadow(0 8px 6px rgba(82, 60, 24, 0.18));
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+    }
+
+.beat-stack
+ {
+  position
+: absolute;
+  left: 50%
+;
+
+  /* 通关页整体内容向下移动 */
+  top: 400px
+;
+
+  transform: translateX(-50%
+);
+  display
+: flex;
+  flex-direction
+: column;
+  align-items
+: center;
+
+  /* 三个按钮之间保持舒适间距 */
+  gap: 48px
+;
+
+  width: 900px
+;
+}
+
+.beat-title {
+  /* 恭喜通关标题放大 */
+  width: 820px;
+  height: auto;
+
+  /* 标题和按钮之间的距离适当缩小，避免按钮太靠下 */
+  margin-bottom: 70px;
+}
+
+    .modal-mask {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      background: rgba(40, 58, 26, 0.48);
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 820px;
+      max-height: 1180px;
+      padding: 42px 42px 48px;
+      border-radius: 42px;
+      background: linear-gradient(#fffdf0, #fff1dc);
+      border: 8px solid #7a9342;
+      box-shadow: 0 16px 38px rgba(42, 42, 20, 0.28);
+      color: #5c6f30;
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 58px;
+      font-weight: 900;
+      color: #62812e;
+      margin-bottom: 24px;
+      text-shadow: 0 4px 0 #ffdf73;
+    }
+
+    .modal-desc {
+      font-size: 38px;
+      line-height: 1.45;
+      margin-bottom: 34px;
+      color: #745b28;
+      font-weight: 800;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 34px;
+      flex-wrap: wrap;
+    }
+
+    .text-btn {
+      min-width: 260px;
+      height: 86px;
+      padding: 0 34px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(#fff9bd, #ffc956);
+      color: #617326;
+      font-size: 34px;
+      font-weight: 900;
+      border: 5px solid #7d9741;
+      box-shadow: 0 7px 0 #9a7b31;
+      cursor: pointer;
+    }
+
+    .text-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #9a7b31;
+    }
+
+    .history-list {
+      width: 100%;
+      max-height: 760px;
+      overflow-y: auto;
+      padding-right: 6px;
+      margin-top: 20px;
+    }
+
+    .history-row {
+      display: grid;
+      grid-template-columns: 110px 150px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-height: 74px;
+      margin-bottom: 14px;
+      padding: 12px 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 3px solid rgba(124, 147, 64, 0.35);
+      color: #6b6128;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .history-head {
+      background: rgba(227, 244, 178, 0.88);
+      color: #5c7428;
+      font-size: 30px;
+    }
+
+    .empty-history {
+      padding: 120px 0;
+      color: #8d7332;
+      font-size: 34px;
+      font-weight: 800;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 600px;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: none;
+      padding: 16px 44px;
+      border-radius: 999px;
+      background: rgba(255, 247, 197, 0.94);
+      border: 5px solid #7f9743;
+      color: #6d5a1c;
+      font-size: 42px;
+      font-weight: 900;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.13);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      display: block;
+      animation: toastPop 0.75s ease both;
+    }
+
+    @keyframes toastPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 30px) scale(0.8);
+      }
+
+      25% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1.06);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -40px) scale(1);
+      }
+    }
+
+    .img-fallback {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 249, 220, 0.9);
+      border: 5px solid #7d9741;
+      border-radius: 28px;
+      color: #617326;
+      font-weight: 900;
+      font-size: 34px;
+      text-align: center;
+      min-height: 90px;
+      padding: 16px 28px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="game-root">
+    <section id="homePage" class="page home-page active">
+      <div class="center-stack">
+        <img class="home-title" src="./assets/title.png" alt="游戏标题" />
+        <img id="startBtn" class="btn-img home-btn" src="./assets/start.png" alt="开始游戏" />
+        <img id="historyBtn" class="btn-img history-btn" src="./assets/history.png" alt="历史成绩" />
+      </div>
+    </section>
+
+    <section id="gamePage" class="page game-page">
+      <div class="game-header">
+        <img id="backBtn" class="btn-img back-btn" src="./assets/back.png" alt="返回" />
+
+        <div class="hud-box time-box">
+          <img class="hud-img" src="./assets/time.png" alt="时间" />
+          <div id="timeValue" class="hud-value">30</div>
+        </div>
+
+        <div class="hud-box score-box">
+          <img class="hud-img" src="./assets/scores.png" alt="分数" />
+          <div id="scoreValue" class="hud-value">0</div>
+        </div>
+      </div>
+
+      <div id="levelInfo" class="level-info">第 1 关</div>
+      <div id="previewTip" class="preview-tip">记忆时间：3</div>
+      <div id="cardsArea" class="cards-area"></div>
+      <div id="toast" class="toast"></div>
+    </section>
+
+    <section id="beatPage" class="page beat-page">
+      <div class="beat-stack">
+        <img class="beat-title" src="./assets/beat.png" alt="恭喜通关" />
+        <img id="nextBtn" class="btn-img beat-btn" src="./assets/next.png" alt="下一关卡" />
+        <img id="againBtn" class="btn-img beat-btn" src="./assets/again.png" alt="重开此关" />
+        <img id="returnBtn" class="btn-img beat-btn" src="./assets/return.png" alt="返回首页" />
+      </div>
+    </section>
+
+    <div id="historyModal" class="modal-mask">
+      <div class="modal">
+        <div class="modal-title">历史成绩</div>
+        <div id="historyList" class="history-list"></div>
+        <div class="modal-actions">
+          <button id="clearHistoryBtn" class="text-btn">清空记录</button>
+          <button id="closeHistoryBtn" class="text-btn">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="timeOverModal" class="modal-mask">
+      <div class="modal">
+        <div class="modal-title">时间结束</div>
+        <div id="timeOverDesc" class="modal-desc">本次得分：0</div>
+        <div class="modal-actions">
+          <button id="replayBtn" class="text-btn">再玩一次</button>
+          <button id="homeBtnFromOver" class="text-btn">返回首页</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="finishModal" class="modal-mask">
+      <div class="modal">
+        <div class="modal-title">全部通关</div>
+        <div id="finishDesc" class="modal-desc">恭喜你完成所有关卡！</div>
+        <div class="modal-actions">
+          <button id="finishReplayBtn" class="text-btn">再玩一次</button>
+          <button id="finishHomeBtn" class="text-btn">返回首页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ASSET_BASE = "./assets/";
+
+    const ASSETS = {
+      cardBack: ASSET_BASE + "card-back.png",
+      faces: [
+        ASSET_BASE + "card-face01.png",
+        ASSET_BASE + "card-face02.png",
+        ASSET_BASE + "card-face03.png",
+        ASSET_BASE + "card-face04.png",
+        ASSET_BASE + "card-face05.png",
+        ASSET_BASE + "card-face06.png",
+        ASSET_BASE + "card-face07.png",
+        ASSET_BASE + "card-face08.png"
+      ]
+    };
+
+    const LEVEL_CARD_COUNTS = [4, 6, 8, 10, 12, 14, 16];
+    const GAME_TIME = 30;
+    const PREVIEW_TIME = 3;
+    const HISTORY_KEY = "duanwu_flip_card_history";
+
+    const root = document.getElementById("game-root");
+    const homePage = document.getElementById("homePage");
+    const gamePage = document.getElementById("gamePage");
+    const beatPage = document.getElementById("beatPage");
+
+    const startBtn = document.getElementById("startBtn");
+    const historyBtn = document.getElementById("historyBtn");
+    const backBtn = document.getElementById("backBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const againBtn = document.getElementById("againBtn");
+    const returnBtn = document.getElementById("returnBtn");
+
+    const cardsArea = document.getElementById("cardsArea");
+    const timeValue = document.getElementById("timeValue");
+    const scoreValue = document.getElementById("scoreValue");
+    const levelInfo = document.getElementById("levelInfo");
+    const previewTip = document.getElementById("previewTip");
+    const toast = document.getElementById("toast");
+
+    const historyModal = document.getElementById("historyModal");
+    const historyList = document.getElementById("historyList");
+    const closeHistoryBtn = document.getElementById("closeHistoryBtn");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    const timeOverModal = document.getElementById("timeOverModal");
+    const timeOverDesc = document.getElementById("timeOverDesc");
+    const replayBtn = document.getElementById("replayBtn");
+    const homeBtnFromOver = document.getElementById("homeBtnFromOver");
+
+    const finishModal = document.getElementById("finishModal");
+    const finishDesc = document.getElementById("finishDesc");
+    const finishReplayBtn = document.getElementById("finishReplayBtn");
+    const finishHomeBtn = document.getElementById("finishHomeBtn");
+
+    let currentLevel = 0;
+    let score = 0;
+    let timeLeft = GAME_TIME;
+    let cards = [];
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let matchedPairs = 0;
+    let timer = null;
+    let previewTimer = null;
+    let previewing = false;
+    let runSaved = false;
+
+    function resizeGame() {
+      const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      root.style.transform = `scale(${scale})`;
+    }
+
+    window.addEventListener("resize", resizeGame);
+    resizeGame();
+
+    function setImageFallback() {
+      document.querySelectorAll("img").forEach(img => {
+        img.addEventListener("error", () => {
+          const alt = img.alt || "图片缺失";
+          const fallback = document.createElement("div");
+
+          fallback.className = "img-fallback";
+          fallback.textContent = alt;
+          fallback.style.width = img.style.width || getComputedStyle(img).width;
+          fallback.style.height = img.style.height || getComputedStyle(img).height;
+
+          if (img.id) fallback.id = img.id;
+          if (img.className) fallback.className += " " + img.className;
+
+          img.replaceWith(fallback);
+
+          if (fallback.id === "startBtn") {
+            fallback.addEventListener("click", () => startGame(true));
+          }
+
+          if (fallback.id === "historyBtn") {
+            fallback.addEventListener("click", openHistory);
+          }
+
+          if (fallback.id === "backBtn") {
+            fallback.addEventListener("click", backHomeFromGame);
+          }
+
+          if (fallback.id === "nextBtn") {
+            fallback.addEventListener("click", nextLevel);
+          }
+
+          if (fallback.id === "againBtn") {
+            fallback.addEventListener("click", replayCurrentLevel);
+          }
+
+          if (fallback.id === "returnBtn") {
+            fallback.addEventListener("click", returnHomeFromBeat);
+          }
+        });
+      });
+    }
+
+    setImageFallback();
+
+    function showPage(page) {
+      [homePage, gamePage, beatPage].forEach(item => item.classList.remove("active"));
+      page.classList.add("active");
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+
+      return arr;
+    }
+
+    function updateHUD() {
+      timeValue.textContent = timeLeft;
+      scoreValue.textContent = score;
+      levelInfo.textContent = `第 ${currentLevel + 1} 关`;
+    }
+
+    function clearTimers() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+
+      if (previewTimer) {
+        clearInterval(previewTimer);
+        previewTimer = null;
+      }
+    }
+
+    function startGame(resetLevel = true) {
+      clearTimers();
+
+      if (resetLevel) {
+        currentLevel = 0;
+        score = 0;
+        runSaved = false;
+      }
+
+      timeLeft = GAME_TIME;
+      updateHUD();
+      showPage(gamePage);
+      setupLevel();
+    }
+
+    function setupLevel() {
+      clearTimers();
+
+      timeLeft = GAME_TIME;
+      firstCard = null;
+      secondCard = null;
+      lockBoard = true;
+      matchedPairs = 0;
+      previewing = true;
+
+      updateHUD();
+      createCards();
+      startPreview();
+    }
+
+    function createCards() {
+      const count = LEVEL_CARD_COUNTS[currentLevel];
+      const pairCount = count / 2;
+      const selectedFaces = ASSETS.faces.slice(0, pairCount);
+
+      cards = shuffle(
+        selectedFaces.flatMap((face, index) => [
+          {
+            id: `${index}-a`,
+            type: index,
+            face,
+            flipped: true,
+            matched: false
+          },
+          {
+            id: `${index}-b`,
+            type: index,
+            face,
+            flipped: true,
+            matched: false
+          }
+        ])
+      );
+
+      renderCards(count);
+    }
+
+    function getGridConfig(count) {
+      if (count === 4) return { columns: 2, cardW: 250, cardH: 330, gap: 44 };
+      if (count === 6) return { columns: 3, cardW: 230, cardH: 305, gap: 38 };
+      if (count === 8) return { columns: 4, cardW: 205, cardH: 270, gap: 28 };
+      if (count === 10) return { columns: 4, cardW: 195, cardH: 258, gap: 24 };
+      if (count === 12) return { columns: 4, cardW: 185, cardH: 245, gap: 23 };
+      if (count === 14) return { columns: 4, cardW: 172, cardH: 228, gap: 22 };
+      return { columns: 4, cardW: 165, cardH: 218, gap: 20 };
+    }
+
+    function renderCards(count) {
+      const config = getGridConfig(count);
+
+      cardsArea.innerHTML = "";
+      cardsArea.style.gridTemplateColumns = `repeat(${config.columns}, ${config.cardW}px)`;
+      cardsArea.style.gap = `${config.gap}px`;
+
+      cards.forEach((card, index) => {
+        const cardEl = document.createElement("div");
+
+        cardEl.className = "card flipped";
+        cardEl.dataset.index = index;
+        cardEl.style.width = `${config.cardW}px`;
+        cardEl.style.height = `${config.cardH}px`;
+
+        cardEl.innerHTML = `
+          <div class="card-inner">
+            <img class="card-back" src="${ASSETS.cardBack}" alt="卡牌背面" />
+            <img class="card-face card-front" src="${card.face}" alt="卡牌正面" />
+          </div>
+        `;
+
+        cardEl.addEventListener("click", () => onCardClick(index));
+        cardsArea.appendChild(cardEl);
+      });
+    }
+
+    function startPreview() {
+      let previewLeft = PREVIEW_TIME;
+
+      previewTip.style.display = "block";
+      previewTip.textContent = `记忆时间：${previewLeft}`;
+
+      previewTimer = setInterval(() => {
+        previewLeft--;
+        previewTip.textContent = `记忆时间：${previewLeft}`;
+
+        if (previewLeft <= 0) {
+          clearInterval(previewTimer);
+          previewTimer = null;
+          previewTip.style.display = "none";
+          hideAllCards();
+          lockBoard = false;
+          previewing = false;
+          startCountdown();
+        }
+      }, 1000);
+    }
+
+    function hideAllCards() {
+      cards.forEach(card => {
+        if (!card.matched) {
+          card.flipped = false;
+        }
+      });
+
+      document.querySelectorAll(".card").forEach(el => {
+        el.classList.remove("flipped");
+      });
+    }
+
+    function startCountdown() {
+      clearInterval(timer);
+
+      timer = setInterval(() => {
+        timeLeft--;
+        updateHUD();
+
+        if (timeLeft <= 0) {
+          handleTimeOver();
+        }
+      }, 1000);
+    }
+
+    function onCardClick(index) {
+      if (lockBoard || previewing) return;
+
+      const card = cards[index];
+
+      if (!card || card.flipped || card.matched) return;
+
+      flipCard(index, true);
+
+      if (!firstCard) {
+        firstCard = { card, index };
+        return;
+      }
+
+      secondCard = { card, index };
+      checkMatch();
+    }
+
+    function flipCard(index, isFaceUp) {
+      const card = cards[index];
+      const cardEl = cardsArea.children[index];
+
+      card.flipped = isFaceUp;
+
+      if (isFaceUp) {
+        cardEl.classList.add("flipped");
+      } else {
+        cardEl.classList.remove("flipped");
+      }
+    }
+
+    function checkMatch() {
+      lockBoard = true;
+
+      if (firstCard.card.type === secondCard.card.type) {
+        score += 10;
+        updateHUD();
+        showToast("+10");
+
+        setTimeout(() => {
+          firstCard.card.matched = true;
+          secondCard.card.matched = true;
+
+          cardsArea.children[firstCard.index].classList.add("removed");
+          cardsArea.children[secondCard.index].classList.add("removed");
+
+          matchedPairs++;
+          resetPick();
+
+          if (matchedPairs >= LEVEL_CARD_COUNTS[currentLevel] / 2) {
+            handleLevelClear();
+          }
+        }, 420);
+      } else {
+        score = Math.max(0, score - 5);
+        updateHUD();
+        showToast("-5");
+
+        setTimeout(() => {
+          flipCard(firstCard.index, false);
+          flipCard(secondCard.index, false);
+          resetPick();
+        }, 760);
+      }
+    }
+
+    function resetPick() {
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+    }
+
+    function handleLevelClear() {
+      clearTimers();
+
+      setTimeout(() => {
+        showPage(beatPage);
+
+        if (currentLevel >= LEVEL_CARD_COUNTS.length - 1) {
+          nextBtn.style.opacity = "0.55";
+        } else {
+          nextBtn.style.opacity = "1";
+        }
+      }, 600);
+    }
+
+    function handleTimeOver() {
+      clearTimers();
+      lockBoard = true;
+      saveRunScore();
+
+      timeOverDesc.textContent = `本次得分：${score}`;
+      timeOverModal.classList.add("show");
+    }
+
+    function saveRunScore() {
+      if (runSaved) return;
+
+      const history = getHistory();
+
+      history.push({
+        score,
+        time: formatDateTime(new Date())
+      });
+
+      history.sort((a, b) => b.score - a.score);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+      runSaved = true;
+    }
+
+    function getHistory() {
+      try {
+        const data = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function formatDateTime(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      const h = String(date.getHours()).padStart(2, "0");
+      const min = String(date.getMinutes()).padStart(2, "0");
+      const s = String(date.getSeconds()).padStart(2, "0");
+
+      return `${y}-${m}-${d} ${h}:${min}:${s}`;
+    }
+
+    function openHistory() {
+      renderHistory();
+      historyModal.classList.add("show");
+    }
+
+    function renderHistory() {
+      const history = getHistory().sort((a, b) => b.score - a.score);
+
+      if (!history.length) {
+        historyList.innerHTML = `<div class="empty-history">暂无历史成绩</div>`;
+        return;
+      }
+
+      const rows = history.map((item, index) => `
+        <div class="history-row">
+          <div>第${index + 1}名</div>
+          <div>${item.score}分</div>
+          <div>${item.time}</div>
+        </div>
+      `).join("");
+
+      historyList.innerHTML = `
+        <div class="history-row history-head">
+          <div>排名</div>
+          <div>分数</div>
+          <div>时间</div>
+        </div>
+        ${rows}
+      `;
+    }
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.remove("show");
+      void toast.offsetWidth;
+      toast.classList.add("show");
+    }
+
+    function backHomeFromGame() {
+      clearTimers();
+
+      if (!runSaved && score > 0) {
+        saveRunScore();
+      }
+
+      showPage(homePage);
+    }
+
+    function nextLevel() {
+      if (currentLevel >= LEVEL_CARD_COUNTS.length - 1) {
+        saveRunScore();
+        finishDesc.textContent = `恭喜你完成所有关卡！最终得分：${score}`;
+        finishModal.classList.add("show");
+        return;
+      }
+
+      currentLevel++;
+      showPage(gamePage);
+      setupLevel();
+    }
+
+    function replayCurrentLevel() {
+      showPage(gamePage);
+      setupLevel();
+    }
+
+    function returnHomeFromBeat() {
+      if (!runSaved && score > 0) {
+        saveRunScore();
+      }
+
+      showPage(homePage);
+    }
+
+    startBtn.addEventListener("click", () => {
+      startGame(true);
+    });
+
+    historyBtn.addEventListener("click", openHistory);
+
+    closeHistoryBtn.addEventListener("click", () => {
+      historyModal.classList.remove("show");
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    backBtn.addEventListener("click", backHomeFromGame);
+
+    nextBtn.addEventListener("click", nextLevel);
+
+    againBtn.addEventListener("click", replayCurrentLevel);
+
+    returnBtn.addEventListener("click", returnHomeFromBeat);
+
+    replayBtn.addEventListener("click", () => {
+      timeOverModal.classList.remove("show");
+      startGame(true);
+    });
+
+    homeBtnFromOver.addEventListener("click", () => {
+      timeOverModal.classList.remove("show");
+      showPage(homePage);
+    });
+
+    finishReplayBtn.addEventListener("click", () => {
+      finishModal.classList.remove("show");
+      startGame(true);
+    });
+
+    finishHomeBtn.addEventListener("click", () => {
+      finishModal.classList.remove("show");
+      showPage(homePage);
+    });
+
+    historyModal.addEventListener("click", event => {
+      if (event.target === historyModal) {
+        historyModal.classList.remove("show");
+      }
+    });
+  </script>
+</body>
+</html>
